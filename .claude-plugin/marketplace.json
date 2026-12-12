@@ -1,0 +1,12 @@
+{
+  "name": "jamescarr-isofloor",
+  "description": "Isometric factory-floor sheets by James Carr",
+  "owner": { "name": "James Carr", "url": "https://github.com/jamescarr" },
+  "plugins": [
+    {
+      "name": "isofloor",
+      "source": "./",
+      "description": "Staged processes drawn as isometric factory floors from one JSON model (skill: isofloor)."
+    }
+  ]
+}
