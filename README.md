@@ -1,5 +1,9 @@
 # isofloor
 
+> **Inspired by [@cleverhoods](https://x.com/cleverhoods)** (GM on X), founder of [Reporails](https://reporails.com). They posted a software factory drawn as an isometric sheet: stations on a diagonal conveyor, lettered blocks, a red rework loop and a purple dashed arc. That picture is where this started. isofloor is a separate implementation written from the screenshot alone, with no code or assets from them.
+>
+> The same family of hand-drawn isometric sheets also includes [Tinycharts](https://april-zhu.com/tinycharts) by [April Zhu](https://april-zhu.com/), which puts a statechart behind each sheet. isofloor shares no code with it either.
+
 Staged processes drawn as isometric factory floors. Stations step down a conveyor belt, each on its own slab with up to four lettered blocks. Loops that send work back hang under the belt, and a dashed arc carries feedback from the end of the line to its start. You write one JSON model. A dependency-free Node script checks it and writes an SVG, or a PNG through headless Chrome. It writes nothing if the model is invalid or any lettering would collide, and it names each problem. It is packaged as the Agent Skill `isofloor`, so a coding agent can model a process, draw it and look at the result.
 
 ![Isometric factory floor of six stations on a dark conveyor belt, PLAN, DISPATCH, BUILD, REVIEW, LAND and MAIN, each holding record, gate, agent and human blocks. REVIEW's gate is a red dashed frame marked JUDG only. Two red loops hang under the belt, from LAND back to BUILD and from MAIN back to LAND, and a dashed purple arc runs from MAIN back to PLAN.](docs/software-factory.png)
