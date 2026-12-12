@@ -164,7 +164,7 @@ function removeProfile(dir) {
 
 /** Starts headless Chrome, evaluates `expression` on a blank page (promises awaited) and returns its value. */
 export async function evaluateInChrome(chrome, expression) {
-  const profile = fs.mkdtempSync(path.join(os.tmpdir(), "state-machine-3d-"));
+  const profile = fs.mkdtempSync(path.join(os.tmpdir(), "isofloor-"));
   const args = [
     "--headless=new",
     "--remote-debugging-pipe",

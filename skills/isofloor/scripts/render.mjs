@@ -17,8 +17,8 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { parseArgs } from 'node:util';
-import { evaluateInChrome, Failure, findChrome } from '../src/chrome.mjs';
-import { ModelError, renderModel } from '../src/render.mjs';
+import { evaluateInChrome, Failure, findChrome } from './chrome.mjs';
+import { ModelError, renderModel } from './sheet.mjs';
 
 const USAGE = 'usage: node scripts/render.mjs MODEL.json OUT.svg|OUT.png [--scale N]\n';
 const PNG_URL = 'data:image/png;base64,';

@@ -6,11 +6,11 @@ import os from 'node:os';
 import path from 'node:path';
 import { test } from 'node:test';
 import { fileURLToPath } from 'node:url';
-import { ModelError, renderModel } from '../src/render.mjs';
+import { ModelError, renderModel } from '../skills/isofloor/scripts/sheet.mjs';
 
-const root = path.dirname(path.dirname(fileURLToPath(import.meta.url)));
-const cli = path.join(root, 'scripts', 'render.mjs');
-const example = (name) => JSON.parse(fs.readFileSync(path.join(root, 'examples', `${name}.json`), 'utf8'));
+const skill = path.join(path.dirname(path.dirname(fileURLToPath(import.meta.url))), 'skills', 'isofloor');
+const cli = path.join(skill, 'scripts', 'render.mjs');
+const example = (name) => JSON.parse(fs.readFileSync(path.join(skill, 'examples', `${name}.json`), 'utf8'));
 
 const KEYS = ['R', 'G', 'A', 'H'];
 const NAMES = ['PLANNINGS', 'DISPATCHX', 'BUILDINGS', 'REVIEWERS', 'LANDINGSX', 'MAINLINES', 'SEVENTHXX', 'EIGHTHXXX']; // nine characters: the widest plates allowed
@@ -147,12 +147,12 @@ test('drawing is repeatable and leaves the model as it was', () => {
 });
 
 test('the command writes an SVG, and for a model it refuses writes nothing and says why', (t) => {
-  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'state-machine-3d-test-'));
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'isofloor-test-'));
   t.after(() => fs.rmSync(dir, { recursive: true, force: true }));
   const run = (...args) => spawnSync(process.execPath, [cli, ...args], { encoding: 'utf8' });
 
   const out = path.join(dir, 'nested', 'infra.svg');
-  const ok = run(path.join(root, 'examples', 'infra.json'), out);
+  const ok = run(path.join(skill, 'examples', 'infra.json'), out);
   assert.equal(ok.status, 0, ok.stderr);
   assert.match(ok.stdout, /infra\.svg: \d+x\d+ sheet, [\d,]+ bytes\n$/);
   assert.equal(fs.readFileSync(out, 'utf8'), renderModel(example('infra')).svg);

@@ -1,0 +1,9 @@
+{
+  "name": "isofloor",
+  "description": "Draw a staged process as an isometric factory floor: stations on a conveyor belt with lettered blocks, rework loops under the belt and feedback arcs over it, rendered to SVG or PNG from one JSON model by a dependency-free Node script.",
+  "version": "0.1.0",
+  "author": { "name": "James Carr", "url": "https://github.com/jamescarr" },
+  "repository": "https://github.com/jamescarr/isofloor",
+  "license": "MIT",
+  "keywords": ["diagram", "isometric", "pipeline", "process", "svg"]
+}

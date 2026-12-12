@@ -30,8 +30,8 @@ export function renderModel(model) {
   const width = Math.ceil(box[2] - box[0] + 2 * K.PAD);
   const height = Math.ceil(box[3] - box[1] + 2 * K.PAD);
   const svg =
-    `<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${height}" viewBox="${f(x)} ${f(y)} ${width} ${height}" font-family="${FONT}" role="img" aria-labelledby="sm3d-title${model.desc ? ' sm3d-desc' : ''}">` +
-    `<title id="sm3d-title">${esc(model.title)}</title>${model.desc ? `<desc id="sm3d-desc">${esc(model.desc)}</desc>` : ''}` +
+    `<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${height}" viewBox="${f(x)} ${f(y)} ${width} ${height}" font-family="${FONT}" role="img" aria-labelledby="isofloor-title${model.desc ? ' isofloor-desc' : ''}">` +
+    `<title id="isofloor-title">${esc(model.title)}</title>${model.desc ? `<desc id="isofloor-desc">${esc(model.desc)}</desc>` : ''}` +
     `<defs>${stipple('stipple-light', 5, '#F7F6F2', 1.2, 0.5, 0.5)}${stipple('stipple-dark', 3, '#EDECE7', 1, 0.55, 0.6)}</defs>` +
     `<rect x="${f(x)}" y="${f(y)}" width="${width}" height="${height}" fill="${PAPER}"/>${fragments.join('')}</svg>\n`;
   return { svg, width, height };
