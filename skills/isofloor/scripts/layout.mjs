@@ -5,7 +5,7 @@ import { curveTo, dot, esc, f, lines, polygon, text } from './svg.mjs';
 import { INK, K, PAPER, textRect, textWidth, TONE } from './theme.mjs';
 
 /** A solid box: side faces stippled, lit from the top. */
-function box(x, y, z, w, d, h, { top = '#FFFFFF', left = 'url(#stipple-light)', right = 'url(#stipple-dark)', width = 1.3 } = {}) {
+export function box(x, y, z, w, d, h, { top = '#FFFFFF', left = 'url(#stipple-light)', right = 'url(#stipple-dark)', width = 1.3 } = {}) {
   const F = faces(x, y, z, w, d, h);
   const edge = `stroke="${INK}" stroke-width="${width}" stroke-linejoin="round"`;
   return polygon(F.left, `fill="${left}" ${edge}`) + polygon(F.right, `fill="${right}" ${edge}`) + polygon(F.top, `fill="${top}" ${edge}`);
@@ -26,8 +26,10 @@ const cell = (si, bi) => [si * K.PITCH + K.CELLS[bi][0], K.CELLS[bi][1]];
 /** Top centre of a default-height block in a station's back cell. Plates and arcs are placed from it, so they keep a regular lattice whatever the blocks' heights. */
 const nominal = (si) => P(si * K.PITCH + K.CELLS[0][0] + K.CELL / 2, K.CELLS[0][1] + K.CELL / 2, K.PLAT_H + K.H_DEFAULT);
 const stationOf = (ref) => ref.split('.')[0];
+/** The outline of a label: upright lettering is a `rect`, lettering laid on the floor a polygon `pts`. */
+const outline = (l) => l.pts ?? rectPoints(l.rect);
 
-class Sheet {
+export class Sheet {
   under = []; // belt and loops
   solids = []; // stations
   marks = []; // leaders, plates, arcs
@@ -144,9 +146,11 @@ function keyFace(blocks, bi, h) {
   return 'top';
 }
 
-function drawBlock(sheet, st, si, bi) {
+/** One block of a station whose slab has its origin at world (X, Y). */
+export function drawBlock(sheet, st, X, Y, bi) {
   const b = st.blocks[bi];
-  const [x, y] = cell(si, bi);
+  const x = X + K.CELLS[bi][0];
+  const y = Y + K.CELLS[bi][1];
   const z = K.PLAT_H;
   const c = K.CELL;
   const h = blockHeight(b);
@@ -197,7 +201,7 @@ function drawStations(sheet, model) {
     let out = box(X, 0, 0, K.PLAT, K.PLAT, K.PLAT_H, { top: '#F1F0EC' });
     sheet.shapes.push({ name: `station "${st.id}"`, pts: silhouette(X, 0, 0, K.PLAT, K.PLAT, K.PLAT_H), closed: true });
     st.blocks.forEach((b, bi) => {
-      if (b) out += drawBlock(sheet, st, si, bi);
+      if (b) out += drawBlock(sheet, st, X, 0, bi);
     });
     sheet.solids.push(`<g data-station="${esc(st.id)}">${out}</g>`);
 
@@ -293,8 +297,8 @@ function panelBox(p) {
  * drawing's own edge when the column under (or over) it is free, and otherwise moves out
  * until it clears everything in that column, boxes placed before it included.
  */
-function placeBoxes(sheet, model) {
-  const taken = () => [...sheet.shapes, ...sheet.labels.map((l) => ({ pts: rectPoints(l.rect), closed: true }))];
+export function placeBoxes(sheet, model) {
+  const taken = () => [...sheet.shapes, ...sheet.labels.map((l) => ({ pts: outline(l), closed: true }))];
   const drawing = bounds(taken().flatMap((s) => s.pts));
   const todo = [...(model.callouts ?? []).map(calloutBox), ...(model.panel ? [panelBox(model.panel)] : [])];
   for (const b of todo) {
@@ -321,6 +325,11 @@ export function layout(model) {
   drawStations(sheet, m);
   drawArcs(sheet, m, index);
   placeBoxes(sheet, m);
-  const box = bounds([...sheet.shapes.flatMap((s) => s.pts), ...sheet.labels.flatMap((l) => rectPoints(l.rect))]);
+  return finish(sheet);
+}
+
+/** What a layout hands back: the fragments in paint order, the lettering, the drawing, and the bounds of both. */
+export function finish(sheet) {
+  const box = bounds([...sheet.shapes.flatMap((s) => s.pts), ...sheet.labels.flatMap(outline)]);
   return { fragments: [...sheet.under, ...sheet.solids, ...sheet.marks, ...sheet.words, ...sheet.boxes], labels: sheet.labels, shapes: sheet.shapes, box };
 }

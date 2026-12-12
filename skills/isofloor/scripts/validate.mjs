@@ -4,8 +4,9 @@
 //
 //   title        SVG <title>; required, not drawn
 //   desc         SVG <desc>; not drawn
-//   stations     2 to 8, in belt order
+//   stations     a line: 2 to 8, in belt order. A floor: 2 to 12, every one with an `at`
 //     id           ^[a-z][a-z0-9-]*$, unique
+//     at           [col, row] on a floor: col 0 to 5 runs down-right, row 0 to 3 down-left; one station a cell
 //     label        1 to 9 characters, lettered on the station's plate
 //     blocks       1 to 4 entries in the order back, right, left, front; null leaves a cell empty
 //       key          1 to 3 characters, no dot or space, unique in the station; lettered on the block
@@ -13,16 +14,22 @@
 //       state        solid (default), ok (green top under dashed headroom), muted (grey top),
 //                    missing (red dashed frame on a pink footprint)
 //       note         a few words over a missing block; only with state missing
-//   belt
+//   belt         a line only
 //     in           lettered left of the belt's start
 //     notes        [{ text, tone }], stacked under `in`; tone is muted (default), ink, ok, warn, bad or meta
 //     out          lettered under the belt's end, in green
 //   transitions
-//     route        "under": a loop hanging below the belt; from and to are station ids
+//     route        on a line:
+//                  "under": a loop hanging below the belt; from and to are station ids
 //                  "over": a dashed arc above the stations; from and to are `station` or `station.key`
-//     tone         ink, ok, warn, bad or meta; bad by default under, meta over
-//     label        under only: a caption below the loop
+//                  on a floor:
+//                  "belt": a conveyor routed along the aisles; from and to are station ids. Without a
+//                  `from` it comes in from outside, without a `to` it leaves
+//     tone         ink, ok, warn, bad or meta; bad by default under, meta over, ink on a belt
+//     label        under: a caption below the loop. belt: lettered on the floor beside it
 //     fanout       over only: [`station.key`], each joined to `to` by a thin dashed line
+//     maybe        belt only: true when nothing in the process decides whether work takes this belt
+//                  (a judgement, chance, a race); it is drawn in dashes
 //   callouts     [{ title, lines, tone (meta by default), at }]
 //   panel        { title, rows: [[left, right]], at }
 //                `at` is "top-right" (callouts by default) or "bottom-left" (the panel by default)
@@ -31,6 +38,8 @@ import { LINE_TONES } from './theme.mjs';
 const STATES = ['solid', 'ok', 'muted', 'missing'];
 const NOTE_TONES = ['muted', ...LINE_TONES];
 const CORNERS = ['top-right', 'bottom-left'];
+const FLOOR_COLS = 6;
+const FLOOR_ROWS = 4;
 // Characters DejaVu Sans Mono and Menlo both hold at one advance: ASCII, Latin-1, and a few dashes, quotes, arrows and signs.
 const TYPEABLE = /[\u0020-\u007E\u00A1-\u00FF\u2013\u2014\u2018\u2019\u201C\u201D\u2022\u2026\u2190-\u2193\u2212\u2264\u2265]/u;
 
@@ -60,16 +69,25 @@ export function validate(model) {
   if (model.desc !== undefined && typeof model.desc !== 'string') bad('desc', 'must be a string');
 
   const { stations } = model;
-  if (!Array.isArray(stations) || stations.length < 2 || stations.length > 8) {
-    bad('stations', 'must list 2 to 8 stations');
+  const floor = Array.isArray(stations) && stations.some((st) => isObject(st) && st.at !== undefined); // a floor, not a line
+  if (!Array.isArray(stations) || stations.length < 2 || stations.length > (floor ? 12 : 8)) {
+    bad('stations', floor ? 'a floor holds 2 to 12 stations' : 'must list 2 to 8 stations');
     return problems;
   }
   const index = new Map(); // station id -> its position
   const blocksOf = new Map(); // station id -> the keys of its blocks
+  const cells = new Map(); // "col,row" -> the id of the station that stands there
   stations.forEach((st, i) => {
     const at = `stations[${i}]`;
     if (!isObject(st)) return bad(at, 'must be an object');
-    keys(at, st, ['id', 'label', 'blocks']);
+    keys(at, st, ['id', 'label', 'blocks', 'at']);
+    if (floor) {
+      const [col, row] = Array.isArray(st.at) && st.at.length === 2 ? st.at : [];
+      if (st.at === undefined) bad(`${at}.at`, 'on a floor every station needs an "at"');
+      else if (!Number.isInteger(col) || !Number.isInteger(row) || col < 0 || col >= FLOOR_COLS || row < 0 || row >= FLOOR_ROWS) bad(`${at}.at`, `must be [col, row], col 0 to ${FLOOR_COLS - 1} and row 0 to ${FLOOR_ROWS - 1}`);
+      else if (cells.has(`${col},${row}`)) bad(`${at}.at`, `[${col}, ${row}] is taken by station "${cells.get(`${col},${row}`)}"`);
+      else cells.set(`${col},${row}`, st.id);
+    }
     const found = new Set();
     if (typeof st.id !== 'string' || !/^[a-z][a-z0-9-]*$/.test(st.id)) bad(`${at}.id`, 'must match ^[a-z][a-z0-9-]*$');
     else if (index.has(st.id)) bad(`${at}.id`, `"${st.id}" is used twice`);
@@ -101,7 +119,8 @@ export function validate(model) {
 
   const { belt } = model;
   if (belt !== undefined) {
-    if (!isObject(belt)) bad('belt', 'must be an object');
+    if (floor) bad('belt', 'a floor has no single belt: letter what comes in and goes out on "belt" transitions with no "from" or no "to"');
+    else if (!isObject(belt)) bad('belt', 'must be an object');
     else {
       keys('belt', belt, ['in', 'out', 'notes']);
       for (const k of ['in', 'out']) if (belt[k] !== undefined) drawn(`belt.${k}`, belt[k]);
@@ -133,10 +152,22 @@ export function validate(model) {
   (Array.isArray(transitions) ? transitions : []).forEach((t, i) => {
     const at = `transitions[${i}]`;
     if (!isObject(t)) return bad(at, 'must be an object');
-    keys(at, t, ['from', 'to', 'route', 'tone', 'label', 'fanout']);
-    if (t.route !== 'under' && t.route !== 'over') return bad(`${at}.route`, 'must be "under" or "over"');
+    keys(at, t, ['from', 'to', 'route', 'tone', 'label', 'fanout', 'maybe']);
+    if (!['under', 'over', 'belt'].includes(t.route)) return bad(`${at}.route`, 'must be "under", "over" or "belt"');
+    if (floor !== (t.route === 'belt')) return bad(`${at}.route`, floor ? 'a floor takes only "belt" transitions' : '"belt" needs a floor: give every station an "at"');
     const over = t.route === 'over';
     choice(`${at}.tone`, t.tone, LINE_TONES);
+    if (floor) {
+      if (t.fanout !== undefined) bad(`${at}.fanout`, 'only an "over" transition fans out');
+      if (t.label !== undefined) drawn(`${at}.label`, t.label);
+      if (t.maybe !== undefined && typeof t.maybe !== 'boolean') bad(`${at}.maybe`, 'must be true or false');
+      if (t.from === undefined && t.to === undefined) return bad(at, 'needs a "from", a "to" or both');
+      const okFrom = t.from === undefined || ref(`${at}.from`, t.from, false);
+      const okTo = t.to === undefined || ref(`${at}.to`, t.to, false);
+      if (okFrom && okTo && t.from === t.to) bad(at, 'from and to are the same station');
+      return;
+    }
+    if (t.maybe !== undefined) bad(`${at}.maybe`, 'only a "belt" transition takes "maybe"');
     const okFrom = ref(`${at}.from`, t.from, over);
     const okTo = ref(`${at}.to`, t.to, over);
     if (over) {

@@ -1,0 +1,76 @@
+{
+  "$comment": "The plan-loop factory of software-factory.json, drawn as a floor: the same six stations with the branches a line cannot show, and BLOCKED, where a bullet waits for a person. Sources: omp-skills docs/factory/DOCTRINE.md, the /plan-loop command and the plan-worker agent. A solid belt is decided by an exit status; a dashed belt by a reviewer's judgement. Numbers: `factory scorecard --days 7 --json`, run 2026-12-12 for the window from 2026-12-05; aggregate counts only.",
+  "title": "Plan-loop software factory as a state machine: where a bullet can go",
+  "desc": "Seven stations on a three-by-three floor. PLAN, DISPATCH and BUILD stand in the back row; REVIEW is in front of BUILD, with LAND and MAIN to its left; BLOCKED is in front of LAND. Solid belts join PLAN to DISPATCH to BUILD to REVIEW, and LAND to MAIN. Two dashed belts leave REVIEW, on to LAND and back to BUILD: a reviewer decides between them. Red belts send work back from LAND to BUILD and from MAIN to LAND. A belt runs from LAND to BLOCKED, and a purple belt from MAIN back to PLAN.",
+  "stations": [
+    { "id": "plan", "label": "PLAN", "at": [0, 0], "blocks": [
+      { "key": "R", "level": 1, "$comment": "the committed plan, read from origin/<default>" },
+      { "key": "G", "level": 1, "state": "ok", "$comment": "factory plan-lint" },
+      { "key": "A", "level": 1, "$comment": "the plan-authoring skill" },
+      { "key": "H", "level": 2, "$comment": "plan approval; the taste file" } ] },
+    { "id": "dispatch", "label": "DISPATCH", "at": [1, 0], "blocks": [
+      { "key": "R", "level": 2, "$comment": "factory plan-state --json; the orchestrator's todo mirror" },
+      { "key": "G", "level": 4, "state": "ok", "$comment": "preflight: plan-lint --committed, main-health, fuel, doctor --only review-depth" },
+      { "key": "A", "level": 1, "$comment": "the /plan-loop orchestrator" },
+      null ] },
+    { "id": "build", "label": "BUILD", "at": [2, 0], "blocks": [
+      { "key": "R", "level": 3, "$comment": "worktree and branch; the ticked bullet; heartbeats" },
+      { "key": "G", "level": 1, "state": "ok", "$comment": "the repository's own checks, run under the shared lock" },
+      { "key": "A", "level": 2, "$comment": "plan-worker: a planner model, then an executor model" },
+      null ] },
+    { "id": "main", "label": "MAIN", "at": [0, 1], "blocks": [
+      { "key": "R", "level": 4, "$comment": "scorecard; notify.log; the daily brief; the weekly retro file" },
+      { "key": "G", "level": 1, "state": "ok", "$comment": "factory main-health" },
+      { "key": "A", "level": 1, "$comment": "chief of staff, read-only" },
+      { "key": "H", "level": 2, "$comment": "the demo bullet; the brief's Decide list" } ] },
+    { "id": "land", "label": "LAND", "at": [1, 1], "blocks": [
+      { "key": "R", "level": 3, "$comment": "the pull request; the merge commit; the RESULT line" },
+      { "key": "G", "level": 4, "state": "ok", "$comment": "factory pr-land: exit 12, 10, 11, 13 and 15" },
+      { "key": "A", "level": 1, "$comment": "plan-worker acting on pr-land's exit status" },
+      null ] },
+    { "id": "review", "label": "REVIEW", "at": [2, 1], "blocks": [
+      { "key": "R", "level": 1, "$comment": "review notes in the pull request body" },
+      { "key": "G", "state": "missing", "note": "JUDG only", "$comment": "fixing priority 0 and 1 findings is an instruction, not an exit code" },
+      { "key": "A", "level": 1, "$comment": "one reviewer round" },
+      null ] },
+    { "id": "blocked", "label": "BLOCKED", "at": [1, 2], "blocks": [
+      { "key": "R", "level": 2, "$comment": "the RESULT: blocked line; the worktree and pull request left in place" },
+      null,
+      null,
+      { "key": "H", "level": 1, "$comment": "a person inspects; the loop does not retry" } ] }
+  ],
+  "transitions": [
+    { "to": "plan", "route": "belt", "label": "221 bullets in →" },
+    { "from": "plan", "to": "dispatch", "route": "belt", "label": "plan committed" },
+    { "from": "dispatch", "to": "build", "route": "belt", "label": "≤5 in flight" },
+    { "from": "dispatch", "route": "belt", "tone": "warn", "label": "fuel stop · 1" },
+    { "from": "build", "to": "review", "route": "belt", "label": "one review" },
+    { "from": "review", "to": "land", "route": "belt", "maybe": true, "label": "no P0 or P1" },
+    { "from": "review", "to": "build", "route": "belt", "maybe": true, "tone": "bad", "label": "P0/P1 → fix" },
+    { "from": "land", "to": "main", "route": "belt", "tone": "ok", "label": "merged · 217" },
+    { "from": "land", "to": "build", "route": "belt", "tone": "bad", "label": "red checks → fix, ≤3×" },
+    { "from": "land", "to": "blocked", "route": "belt", "tone": "warn", "label": "blocked · 4" },
+    { "from": "main", "to": "land", "route": "belt", "tone": "bad", "label": "main red → repair" },
+    { "from": "main", "to": "plan", "route": "belt", "tone": "meta", "label": "weekly retro" },
+    { "from": "main", "route": "belt", "tone": "ok", "label": "217 landed" }
+  ],
+  "callouts": [
+    { "tone": "meta", "title": "DASHED · a reviewer decides", "lines": [
+      "REVIEW has no gate: findings are judged",
+      "every solid belt is an exit status" ] }
+  ],
+  "panel": {
+    "title": "PLAN-LOOP FACTORY · 7 DAYS TO 2026-12-12",
+    "rows": [
+      ["bullets landed", "217"],
+      ["blocked", "4 (2 base moved · 2 no checks)"],
+      ["plan-loop sessions", "13 · 29 nudges"],
+      ["fuel stops / alerts", "1 / 2"],
+      ["default branch red", "65 h in 1 repo"],
+      ["human queue", "17 drafts · oldest 61 d"],
+      ["doctor", "4 fail · 37 warn"],
+      ["R G A H", "Record Gate Agent Human"],
+      ["pips", "how many at the station (max 4)"]
+    ]
+  }
+}

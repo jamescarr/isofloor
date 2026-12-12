@@ -1,7 +1,7 @@
 {
   "name": "isofloor",
-  "version": "0.1.0",
-  "description": "Isometric factory-floor sheets of a staged process (stations, a belt, loops and arcs) from one JSON model, as an installable Agent Skill",
+  "version": "0.2.0",
+  "description": "Isometric factory-floor sheets of a process or a state machine (stations, belts, loops and arcs) from one JSON model, as an installable Agent Skill",
   "license": "MIT",
   "private": true,
   "type": "module",
@@ -10,6 +10,6 @@
   },
   "scripts": {
     "test": "node --test",
-    "examples": "for m in software-factory event-driven infra; do for x in svg png; do node skills/isofloor/scripts/render.mjs skills/isofloor/examples/$m.json docs/$m.$x || exit 1; done; done"
+    "examples": "for m in software-factory event-driven infra factory-floor order-machine; do for x in svg png; do node skills/isofloor/scripts/render.mjs skills/isofloor/examples/$m.json docs/$m.$x || exit 1; done; done"
   }
 }
