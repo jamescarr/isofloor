@@ -1,0 +1,54 @@
+{
+  "$comment": "Illustrative: a made-up order flow, to show an event-driven system on the same sheet. A level is how hardened the part is, 0 to 4.",
+  "title": "Event-driven order flow: transactional outbox to read model",
+  "desc": "Four stations on a belt: PRODUCE, BROKER, CONSUME and PROJECT. A red loop retries from CONSUME back to BROKER, and a dashed arc replays the log from BROKER into the read model. The lag alert at PROJECT is missing.",
+  "stations": [
+    { "id": "produce", "label": "PRODUCE", "blocks": [
+      { "key": "API", "level": 3 },
+      { "key": "OBX", "level": 3, "state": "ok" },
+      { "key": "RLY", "level": 2 },
+      null ] },
+    { "id": "broker", "label": "BROKER", "blocks": [
+      { "key": "LOG", "level": 3 },
+      { "key": "REG", "level": 3, "state": "ok" },
+      { "key": "DLQ", "level": 2, "state": "muted" },
+      null ] },
+    { "id": "consume", "label": "CONSUME", "blocks": [
+      { "key": "GRP", "level": 3 },
+      { "key": "IDM", "level": 3, "state": "ok" },
+      { "key": "HND", "level": 3 },
+      { "key": "RTY", "level": 2 } ] },
+    { "id": "project", "label": "PROJECT", "blocks": [
+      { "key": "RM", "level": 3 },
+      { "key": "LAG", "state": "missing", "note": "NO ALERT" },
+      { "key": "QRY", "level": 3 },
+      null ] }
+  ],
+  "belt": {
+    "in": "OrderPlaced →",
+    "notes": [ { "text": "key = order id · at-least-once", "tone": "muted" } ],
+    "out": "read model current"
+  },
+  "transitions": [
+    { "from": "consume", "to": "broker", "route": "under", "tone": "bad", "label": "retry · backoff ×5, then dead-letter" },
+    { "from": "broker.LOG", "to": "project.RM", "route": "over", "tone": "meta" }
+  ],
+  "callouts": [
+    { "tone": "meta", "title": "REPLAY · rebuild a read model", "lines": [
+      "new group, offset 0, replay the log",
+      "swap when consumer lag reaches 0" ] }
+  ],
+  "panel": {
+    "title": "ILLUSTRATIVE · ORDER EVENTS",
+    "rows": [
+      ["delivery", "at-least-once"],
+      ["ordering", "per order id (partition key)"],
+      ["duplicates", "dropped by event id"],
+      ["poison events", "dead-lettered after 5 tries"],
+      ["API OBX RLY", "handler · outbox · relay"],
+      ["LOG REG DLQ", "topic · schema registry · dead letters"],
+      ["GRP IDM HND RTY", "group · dedup · handler · retry"],
+      ["RM LAG QRY", "read model · lag alert · query API"]
+    ]
+  }
+}

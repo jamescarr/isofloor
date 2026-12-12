@@ -1,0 +1,70 @@
+{
+  "$comment": "The plan-loop factory in omp-skills (docs/factory/DOCTRINE.md, .rulesync/commands/plan-loop.md, .rulesync/subagents/plan-worker.md). Blocks: R record, G gate (a deterministic check with an exit code), A agent, H human. A level counts how many of that kind the station has, capped at 4. Numbers: `factory scorecard --days 7 --json`, run 2026-12-12 for the window from 2026-12-05; aggregate counts only.",
+  "title": "Plan-loop software factory: one bullet from committed plan to green main",
+  "desc": "Six stations on a belt: PLAN, DISPATCH, BUILD, REVIEW, LAND and MAIN. Each holds up to four blocks: record, gate, agent and human. REVIEW has no deterministic gate. Red loops run from LAND back to BUILD and from MAIN back to LAND, and a dashed arc carries the weekly retro from MAIN back to PLAN.",
+  "stations": [
+    { "id": "plan", "label": "PLAN", "blocks": [
+      { "key": "R", "level": 1, "$comment": "the committed plan, read from origin/<default>" },
+      { "key": "G", "level": 1, "state": "ok", "$comment": "factory plan-lint (E3: every bullet has Done when)" },
+      { "key": "A", "level": 1, "$comment": "the plan-authoring skill" },
+      { "key": "H", "level": 2, "$comment": "plan approval; the taste file" } ] },
+    { "id": "dispatch", "label": "DISPATCH", "blocks": [
+      { "key": "R", "level": 2, "$comment": "factory plan-state --json; the orchestrator's todo mirror" },
+      { "key": "G", "level": 4, "state": "ok", "$comment": "preflight: plan-lint --committed, main-health, fuel, doctor --only review-depth" },
+      { "key": "A", "level": 1, "$comment": "the /plan-loop orchestrator, at most 5 bullets in flight" },
+      null ] },
+    { "id": "build", "label": "BUILD", "blocks": [
+      { "key": "R", "level": 3, "$comment": "worktree and branch plan/<stem>-b<n>; the ticked bullet; factory-guard heartbeats" },
+      { "key": "G", "level": 1, "state": "ok", "$comment": "the repository's own checks, run under the shared lock" },
+      { "key": "A", "level": 2, "$comment": "plan-worker: a planner model, then an executor model" },
+      null ] },
+    { "id": "review", "label": "REVIEW", "blocks": [
+      { "key": "R", "level": 1, "$comment": "review notes in the pull request body" },
+      { "key": "G", "state": "missing", "note": "JUDG only", "$comment": "fixing priority 0 and 1 findings is an instruction, not an exit code" },
+      { "key": "A", "level": 1, "$comment": "one reviewer round" },
+      null ] },
+    { "id": "land", "label": "LAND", "blocks": [
+      { "key": "R", "level": 3, "$comment": "the pull request; the merge commit; the RESULT line" },
+      { "key": "G", "level": 4, "state": "ok", "$comment": "factory pr-land: checks appear (12), checks green (10), head and base unchanged (11), default branch watched (13, 15)" },
+      { "key": "A", "level": 1, "$comment": "plan-worker acting on pr-land's exit status" },
+      null ] },
+    { "id": "main", "label": "MAIN", "blocks": [
+      { "key": "R", "level": 4, "$comment": "scorecard; notify.log; the daily brief; the weekly retro file" },
+      { "key": "G", "level": 1, "state": "ok", "$comment": "factory main-health: stop the line on red" },
+      { "key": "A", "level": 1, "$comment": "chief of staff, read-only" },
+      { "key": "H", "level": 2, "$comment": "the demo bullet; the brief's Decide list" } ] }
+  ],
+  "belt": {
+    "in": "221 bullets in →",
+    "notes": [
+      { "text": "4 blocked · 1 fuel stop", "tone": "warn" },
+      { "text": "13 plan-loop sessions, ≤5 in flight", "tone": "muted" }
+    ],
+    "out": "217 landed"
+  },
+  "transitions": [
+    { "from": "land", "to": "build", "route": "under", "tone": "bad", "label": "single loop · red checks → fix, re-land ≤3×" },
+    { "from": "main", "to": "land", "route": "under", "tone": "bad", "label": "main red → one repair, else stop the line" },
+    { "from": "main.R", "to": "plan.R", "route": "over", "tone": "meta", "fanout": ["plan.G", "plan.A", "plan.H"] }
+  ],
+  "callouts": [
+    { "tone": "meta", "title": "DOUBLE LOOP · weekly retro", "lines": [
+      "scorecard → ≤3 changes, ≥1 deletion",
+      "fences: RULES ≤12 bullets, guard ≤4 rules",
+      "a new fence deletes one or cites an incident" ] }
+  ],
+  "panel": {
+    "title": "PLAN-LOOP FACTORY · 7 DAYS TO 2026-12-12",
+    "rows": [
+      ["bullets landed", "217"],
+      ["blocked", "4 (2 base moved · 2 no checks)"],
+      ["plan-loop sessions", "13 · 29 nudges"],
+      ["fuel stops / alerts", "1 / 2"],
+      ["default branch red", "65 h in 1 repo"],
+      ["human queue", "17 drafts · oldest 61 d"],
+      ["doctor", "4 fail · 37 warn"],
+      ["R G A H", "Record Gate Agent Human"],
+      ["pips", "how many at the station (max 4)"]
+    ]
+  }
+}
