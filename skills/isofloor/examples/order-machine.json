@@ -1,0 +1,67 @@
+{
+  "$comment": "Illustrative: a made-up order and payment state machine, to show a floor. Stations stand on a grid; every transition is a belt. A dashed belt is a branch nothing in the system decides: the card network answers. A level is how hardened the part is, 0 to 4.",
+  "title": "Order state machine: cart to delivery, with the payment outcomes nobody controls",
+  "desc": "Eight states on a three-by-three floor. CART, CHECKOUT and AUTH stand in the back row; from AUTH three dashed belts leave, to PAID when the card is approved, to PENDING on a timeout and back to CHECKOUT when it is declined. PENDING goes on to PAID or to CANCELLED. PAID runs forward to PACK and then left to SHIP, where orders leave.",
+  "stations": [
+    { "id": "cart", "label": "CART", "at": [0, 0], "blocks": [
+      { "key": "UI", "level": 3 },
+      { "key": "INV", "level": 2, "state": "ok" } ] },
+    { "id": "checkout", "label": "CHECKOUT", "at": [1, 0], "blocks": [
+      { "key": "FRM", "level": 3 },
+      { "key": "TAX", "level": 2, "state": "ok" },
+      { "key": "ADR", "level": 2 } ] },
+    { "id": "auth", "label": "AUTH", "at": [2, 0], "blocks": [
+      { "key": "PSP", "level": 4 },
+      { "key": "3DS", "level": 2, "state": "muted" },
+      { "key": "IDM", "level": 3, "state": "ok" } ] },
+    { "id": "cancelled", "label": "CANCELLED", "at": [0, 1], "blocks": [
+      { "key": "REL", "level": 2 },
+      { "key": "EML", "state": "missing", "note": "NO EMAIL" } ] },
+    { "id": "pending", "label": "PENDING", "at": [1, 1], "blocks": [
+      { "key": "WHK", "level": 3 },
+      { "key": "TTL", "level": 2, "state": "ok" } ] },
+    { "id": "paid", "label": "PAID", "at": [2, 1], "blocks": [
+      { "key": "LDG", "level": 4, "state": "ok" },
+      { "key": "RCP", "level": 2 } ] },
+    { "id": "ship", "label": "SHIP", "at": [1, 2], "blocks": [
+      { "key": "LBL", "level": 3 },
+      { "key": "TRK", "level": 2, "state": "ok" } ] },
+    { "id": "pack", "label": "PACK", "at": [2, 2], "blocks": [
+      { "key": "PCK", "level": 3 },
+      { "key": "QC", "level": 1, "state": "muted" } ] }
+  ],
+  "transitions": [
+    { "to": "cart", "route": "belt", "label": "visitor →" },
+    { "from": "cart", "to": "checkout", "route": "belt", "label": "check out" },
+    { "from": "checkout", "to": "auth", "route": "belt", "label": "pay" },
+    { "from": "auth", "to": "paid", "route": "belt", "maybe": true, "tone": "ok", "label": "approved 82%" },
+    { "from": "auth", "to": "pending", "route": "belt", "maybe": true, "tone": "warn", "label": "timeout 6%" },
+    { "from": "auth", "to": "checkout", "route": "belt", "maybe": true, "tone": "bad", "label": "declined 12%" },
+    { "from": "pending", "to": "paid", "route": "belt", "tone": "ok", "label": "captured" },
+    { "from": "pending", "to": "cancelled", "route": "belt", "tone": "bad", "label": "expired" },
+    { "from": "checkout", "to": "cancelled", "route": "belt", "tone": "bad", "label": "abandoned" },
+    { "from": "paid", "to": "pack", "route": "belt", "label": "pick" },
+    { "from": "pack", "to": "ship", "route": "belt", "label": "label" },
+    { "from": "ship", "route": "belt", "tone": "ok", "label": "delivered" }
+  ],
+  "callouts": [
+    { "tone": "meta", "title": "DASHED · nobody decides", "lines": [
+      "the card network answers, not us",
+      "shares are last week's, not rules" ] }
+  ],
+  "panel": {
+    "title": "ILLUSTRATIVE · ORDER STATES",
+    "rows": [
+      ["solid belt", "a rule or an event decides"],
+      ["dashed belt", "an outcome we only observe"],
+      ["UI INV", "storefront · stock hold"],
+      ["FRM TAX ADR", "form · tax · address"],
+      ["PSP 3DS IDM", "gateway · 3-D Secure · idempotency"],
+      ["REL EML", "release stock · email"],
+      ["WHK TTL", "webhook · time limit"],
+      ["LDG RCP", "ledger · receipt"],
+      ["PCK QC", "pick · quality check"],
+      ["LBL TRK", "label · tracking"]
+    ]
+  }
+}

@@ -31,6 +31,9 @@ export function edges(x, y, z, w, d, h) {
 /** SVG matrix (a b c d) that lays upright text flat on a face. */
 export const FACE_MATRIX = { left: [C30, 0.5, 0, 1], right: [C30, -0.5, 0, 1], top: [C30, 0.5, -C30, 0.5] };
 
+/** SVG matrix (a b c d) that lays text on the floor: along `x` it reads down-right, along `y` up-right. */
+export const FLOOR_MATRIX = { x: [C30, 0.5, -C30, 0.5], y: [C30, -0.5, C30, 0.5] };
+
 /** A point on the cubic [p0, c1, c2, p3]. */
 export function bezier([p0, c1, c2, p3], t) {
   const u = 1 - t;
@@ -86,6 +89,24 @@ export function pointInPolygon(p, poly) {
 export function* segments({ pts, closed }) {
   for (let i = 0; i + 1 < pts.length; i++) yield [pts[i], pts[i + 1]];
   if (closed && pts.length > 2) yield [pts[pts.length - 1], pts[0]];
+}
+
+/** Do segments p-q and r-s touch? */
+export function segmentsCross(p, q, r, s) {
+  const side = (a, b, c) => Math.sign((b[0] - a[0]) * (c[1] - a[1]) - (b[1] - a[1]) * (c[0] - a[0]));
+  const within = (a, b, c) => Math.min(a[0], b[0]) <= c[0] && c[0] <= Math.max(a[0], b[0]) && Math.min(a[1], b[1]) <= c[1] && c[1] <= Math.max(a[1], b[1]);
+  const [d1, d2, d3, d4] = [side(p, q, r), side(p, q, s), side(r, s, p), side(r, s, q)];
+  if (d1 !== d2 && d3 !== d4) return true;
+  return (d1 === 0 && within(p, q, r)) || (d2 === 0 && within(p, q, s)) || (d3 === 0 && within(r, s, p)) || (d4 === 0 && within(r, s, q));
+}
+
+/** Does the polygon touch the shape's outline, or does either hold the other? */
+export function polyHitsShape(pts, shape) {
+  const a = bounds(pts);
+  const b = bounds(shape.pts);
+  if (a[0] > b[2] || b[0] > a[2] || a[1] > b[3] || b[1] > a[3]) return false;
+  for (const [p, q] of segments({ pts, closed: true })) for (const [r, s] of segments(shape)) if (segmentsCross(p, q, r, s)) return true;
+  return pointInPolygon(shape.pts[0], pts) || (shape.closed && pointInPolygon(pts[0], shape.pts));
 }
 
 /** Does the rectangle touch the shape's outline, or sit wholly inside a closed shape? */

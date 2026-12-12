@@ -1,5 +1,6 @@
 // Model to SVG. Refuses a model that is not valid, or whose lettering lands on other lettering or on the drawing.
 import { findCollisions } from './collide.mjs';
+import { layoutFloor } from './floor.mjs';
 import { layout } from './layout.mjs';
 import { esc, f } from './svg.mjs';
 import { FONT, INK, K, PAPER } from './theme.mjs';
@@ -21,7 +22,8 @@ const stipple = (id, cell, paper, at, r, opacity) =>
 export function renderModel(model) {
   const problems = validate(model);
   if (problems.length > 0) throw new ModelError('the model is not valid', problems);
-  const { fragments, labels, shapes, box } = layout(model);
+  const { fragments, labels, shapes, box, problems: unrouted } = (model.stations[0].at === undefined ? layout : layoutFloor)(model);
+  if (unrouted) throw new ModelError('the belts do not fit', unrouted);
   const hits = findCollisions(labels, shapes);
   if (hits.length > 0) throw new ModelError('labels collide', hits);
 

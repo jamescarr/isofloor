@@ -28,6 +28,31 @@ export const K = {
   PAD: 28, // margin round the sheet
 };
 
+/** A floor: stations on a grid, with belts in the aisles between them. Distances along an aisle are measured from the origin of the station behind it. */
+export const FLOOR = {
+  PITCH: 280, // station spacing along both floor axes
+  TRACKS: [188, 210], // centre lines of the two belts an aisle holds
+  BELT_W: 12,
+  BELT_H: 4,
+  PORTS: [115, 129], // where a belt meets a slab's edge, measured along the edge: never behind a block
+  STUB: 10, // a belt with one end is cut this far short of the aisle's track
+  BEND: 60, // what a corner costs a route, as length
+  CROSS: 30, // what crossing another belt costs
+  CHEVRON: 26, // spacing of the direction marks on a belt
+  DASH: 14, // a "maybe" belt: dash and gap
+  DASH_GAP: 7,
+  MAT_X: 4, // the name mat, in front of the slab
+  MAT_Y: 139,
+  MAT_D: 16,
+  MAT_PAD: 6,
+  MAT_SIZE: 11,
+  MAT_SPACING: 2.5,
+  LABEL_SIZE: 12,
+  LABEL_GAP: 3, // between a belt and its label
+  LABEL_STEP: 10, // a label slides along its belt by this much at a time, looking for room
+  LABEL_ROWS: [0, 14, 28], // and may stand this much further from it: past the belt beside it, and past that belt's label
+};
+
 export const FONT = "'DejaVu Sans Mono', Menlo, 'Bitstream Vera Sans Mono', Consolas, 'Liberation Mono', monospace";
 export const INK = '#16181B';
 export const PAPER = '#FEFDF8';
