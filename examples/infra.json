@@ -1,0 +1,58 @@
+{
+  "$comment": "Illustrative: a made-up single-region stack, to show infrastructure on the same sheet. A level is how hardened the part is, 0 to 4.",
+  "title": "Request path: edge to data, with the control loop that scales it",
+  "desc": "Five stations on a belt: EDGE, INGRESS, COMPUTE, DATA and OBSERVE. A red loop retries from COMPUTE back to INGRESS, and a dashed arc runs from the alerts at OBSERVE back to the autoscaler at COMPUTE. The read replica at DATA is missing.",
+  "stations": [
+    { "id": "edge", "label": "EDGE", "blocks": [
+      { "key": "DNS", "level": 3 },
+      { "key": "CDN", "level": 3, "state": "ok" },
+      { "key": "WAF", "level": 2 },
+      null ] },
+    { "id": "ingress", "label": "INGRESS", "blocks": [
+      { "key": "LB", "level": 3, "state": "ok" },
+      { "key": "GW", "level": 3 },
+      { "key": "TLS", "level": 3 },
+      null ] },
+    { "id": "compute", "label": "COMPUTE", "blocks": [
+      { "key": "POD", "level": 3 },
+      { "key": "HPA", "level": 2, "state": "muted" },
+      { "key": "CB", "level": 2 },
+      null ] },
+    { "id": "data", "label": "DATA", "blocks": [
+      { "key": "PG", "level": 4 },
+      { "key": "RR", "state": "missing", "note": "NO REPLICA" },
+      { "key": "KV", "level": 2 },
+      { "key": "BKP", "level": 3, "state": "ok" } ] },
+    { "id": "observe", "label": "OBSERVE", "blocks": [
+      { "key": "MET", "level": 3 },
+      { "key": "ALR", "level": 2 },
+      { "key": "TRC", "level": 1, "state": "muted" },
+      null ] }
+  ],
+  "belt": {
+    "in": "1.2k req/s →",
+    "notes": [ { "text": "p95 budget 300 ms", "tone": "muted" } ],
+    "out": "99.9% answered in budget"
+  },
+  "transitions": [
+    { "from": "compute", "to": "ingress", "route": "under", "tone": "bad", "label": "5xx → retry next pod · budget 10%" },
+    { "from": "observe.ALR", "to": "compute.HPA", "route": "over", "tone": "meta" }
+  ],
+  "callouts": [
+    { "tone": "meta", "title": "CONTROL LOOP · autoscale", "lines": [
+      "p95 over budget for 2 min",
+      "→ HPA adds pods, 4 up to 20" ] }
+  ],
+  "panel": {
+    "title": "ILLUSTRATIVE · ONE REGION",
+    "rows": [
+      ["availability target", "99.9%"],
+      ["single points", "1 (no read replica)"],
+      ["DNS CDN WAF", "resolve · cache · filter"],
+      ["LB GW TLS", "balance · route · terminate"],
+      ["POD HPA CB", "serve · scale · circuit breaker"],
+      ["PG RR KV BKP", "primary · replica · cache · backups"],
+      ["MET ALR TRC", "metrics · alerts · traces"]
+    ]
+  }
+}

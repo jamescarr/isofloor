@@ -1,0 +1,15 @@
+{
+  "name": "state-machine-3d",
+  "version": "0.1.0",
+  "description": "Draws a staged process as an isometric factory floor (stations, a belt, loops and arcs) from one JSON model.",
+  "license": "MIT",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "test": "node --test",
+    "examples": "for m in software-factory event-driven infra; do node scripts/render.mjs examples/$m.json examples/$m.svg && node scripts/render.mjs examples/$m.json examples/$m.png || exit 1; done"
+  }
+}
