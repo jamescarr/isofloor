@@ -1,6 +1,6 @@
 # isofloor
 
-> **Inspired by [@cleverhoods](https://x.com/cleverhoods)** (GM on X), founder of [Reporails](https://reporails.com). They posted a software factory drawn as an isometric sheet: stations on a diagonal conveyor, lettered blocks, a red rework loop and a purple dashed arc. That picture is where this started. isofloor is a separate implementation written from the screenshot alone, with no code or assets from them.
+> **Inspired by [@cleverhoods](https://x.com/cleverhoods)** (GM on X), founder of [Reporails](https://reporails.com). [Their post](https://x.com/cleverhoods/status/2130415254069014904) on the five laws of a working software factory (record, gate, context, truth, process) showed a factory drawn as an isometric sheet: stations on a diagonal conveyor, lettered blocks, a red rework loop and a purple dashed arc. That picture is where this started. isofloor is a separate implementation written from the screenshot alone, with no code or assets from them.
 >
 > The same family of hand-drawn isometric sheets also includes [Tinycharts](https://april-zhu.com/tinycharts) by [April Zhu](https://april-zhu.com/), which puts a statechart behind each sheet. isofloor shares no code with it either.
 
